@@ -1,0 +1,7 @@
+Validation Check,Count,Status
+Infinite values,0,PASS
+Negative RPM,0,PASS
+Zero RPM,0,PASS
+Negative pressure readings,0,PASS
+Zero pressure readings,0,PASS
+Impossible temperature readings,0,PASS
