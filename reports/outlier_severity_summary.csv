@@ -1,0 +1,19 @@
+Sensor,Category,0,1,Total,Class 1 %
+Engine rpm,Within Fences,6928,12143,19071,63.67
+Engine rpm,Moderate Outlier,276,169,445,37.98
+Engine rpm,Extreme Outlier,14,5,19,26.32
+Lub oil pressure,Within Fences,7195,12274,19469,63.04
+Lub oil pressure,Moderate Outlier,23,43,66,65.15
+Lub oil pressure,Extreme Outlier,0,0,0,
+Fuel pressure,Within Fences,6864,11536,18400,62.7
+Fuel pressure,Moderate Outlier,313,649,962,67.46
+Fuel pressure,Extreme Outlier,41,132,173,76.3
+Coolant pressure,Within Fences,6875,11875,18750,63.33
+Coolant pressure,Moderate Outlier,318,418,736,56.79
+Coolant pressure,Extreme Outlier,25,24,49,48.98
+lub oil temp,Within Fences,6070,10848,16918,64.12
+lub oil temp,Moderate Outlier,722,995,1717,57.95
+lub oil temp,Extreme Outlier,426,474,900,52.67
+Coolant temp,Within Fences,7217,12316,19533,63.05
+Coolant temp,Moderate Outlier,0,0,0,
+Coolant temp,Extreme Outlier,1,1,2,50.0

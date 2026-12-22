@@ -1,0 +1,16 @@
+Sensor A,Sensor B,Cramers V
+Lub oil pressure,Coolant temp,0.04022583477220812
+lub oil temp,Coolant temp,0.03999759371441695
+Fuel pressure,lub oil temp,0.033787452147477325
+Lub oil pressure,Fuel pressure,0.033054841833764656
+Engine rpm,lub oil temp,0.0325431691093292
+Fuel pressure,Coolant temp,0.029292119170919777
+Coolant pressure,lub oil temp,0.025392079498819366
+Engine rpm,Coolant pressure,0.02434134465466076
+Engine rpm,Lub oil pressure,0.023627961439955047
+Coolant pressure,Coolant temp,0.02270905862587032
+Engine rpm,Coolant temp,0.02142915729003872
+Fuel pressure,Coolant pressure,0.020743076108886416
+Lub oil pressure,lub oil temp,0.02031385709599639
+Engine rpm,Fuel pressure,0.017280820931520467
+Lub oil pressure,Coolant pressure,0.01705677715029039
