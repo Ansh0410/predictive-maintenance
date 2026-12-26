@@ -41,3 +41,28 @@ stages:
       hash: md5
       md5: b6ca2b455f1a0e7e0ea96f5fa094d680
       size: 19
+  validate_splits:
+    cmd: python src/validate_splits.py
+    deps:
+    - path: data/engine_data.csv
+      hash: md5
+      md5: 629ad357fe0e5d0e6beb7421e2ba2c32
+      size: 1301801
+    - path: data/splits
+      hash: md5
+      md5: fd63da2c17ffbc7675829227cf2e4e04.dir
+      size: 1302007
+      nfiles: 3
+    - path: src/validate_splits.py
+      hash: md5
+      md5: e01c21fea9764daf8f34195a0ba21284
+      size: 3913
+    outs:
+    - path: reports/split_validation_summary.csv
+      hash: md5
+      md5: e6c581ae2fc74db6b382f233647817ca
+      size: 650
+    - path: reports/splits_passed.txt
+      hash: md5
+      md5: 82e073abb4496d064a46aadc182b3f44
+      size: 25

@@ -45,3 +45,6 @@ Thumbs.db
 # Generated validation outputs
 /reports/data_validation_summary.csv
 /reports/validation_passed.txt
+# Generated split validation outputs
+/reports/split_validation_summary.csv
+/reports/splits_passed.txt

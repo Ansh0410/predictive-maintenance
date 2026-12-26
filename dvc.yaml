@@ -23,3 +23,17 @@ stages:
 
     outs:
       - data/splits
+
+  validate_splits:
+    cmd: python src/validate_splits.py
+
+    deps:
+      - src/validate_splits.py
+      - data/engine_data.csv
+      - data/splits
+
+    outs:
+      - reports/split_validation_summary.csv:
+          cache: false
+      - reports/splits_passed.txt:
+          cache: false
