@@ -1,12 +1,25 @@
 stages:
 
+  validate_data:
+    cmd: python src/data_validation.py
+
+    deps:
+      - data/engine_data.csv
+      - src/data_validation.py
+
+    outs:
+      - reports/data_validation_summary.csv:
+          cache: false
+      - reports/validation_passed.txt:
+          cache: false
+
   split:
     cmd: python src/data_split.py
 
     deps:
       - data/engine_data.csv
       - src/data_split.py
+      - reports/validation_passed.txt
 
     outs:
       - data/splits
-      

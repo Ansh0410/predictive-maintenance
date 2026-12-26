@@ -7,6 +7,10 @@ stages:
       hash: md5
       md5: 629ad357fe0e5d0e6beb7421e2ba2c32
       size: 1301801
+    - path: reports/validation_passed.txt
+      hash: md5
+      md5: b6ca2b455f1a0e7e0ea96f5fa094d680
+      size: 19
     - path: src/data_split.py
       hash: md5
       md5: b3c9214555e7aba59643a718787c8af1
@@ -17,3 +21,23 @@ stages:
       md5: fd63da2c17ffbc7675829227cf2e4e04.dir
       size: 1302007
       nfiles: 3
+  validate_data:
+    cmd: python src/data_validation.py
+    deps:
+    - path: data/engine_data.csv
+      hash: md5
+      md5: 629ad357fe0e5d0e6beb7421e2ba2c32
+      size: 1301801
+    - path: src/data_validation.py
+      hash: md5
+      md5: 9989af2b7d815532d9bfed1970d5cdaa
+      size: 4856
+    outs:
+    - path: reports/data_validation_summary.csv
+      hash: md5
+      md5: 5b23a36f6f0d0becce879b0ac2e17d7d
+      size: 1609
+    - path: reports/validation_passed.txt
+      hash: md5
+      md5: b6ca2b455f1a0e7e0ea96f5fa094d680
+      size: 19

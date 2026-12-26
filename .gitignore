@@ -42,3 +42,6 @@ Thumbs.db
 
 # Generated experiment reports
 /reports/runs/
+# Generated validation outputs
+/reports/data_validation_summary.csv
+/reports/validation_passed.txt
