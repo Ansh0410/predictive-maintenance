@@ -1,7 +1,25 @@
+# Data manipulation
 numpy
 pandas
+
+# Visualization
 matplotlib
 seaborn
+
+# Statistical analysis
 scipy
+statsmodels
+
+# Machine learning
 scikit-learn
+xgboost
+
+# Configuration
+PyYAML
+
+# MLOps
+mlflow
+dvc
+
+# Jupyter
 ipykernel
