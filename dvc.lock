@@ -1,0 +1,19 @@
+schema: '2.0'
+stages:
+  split:
+    cmd: python src/data_split.py
+    deps:
+    - path: data/engine_data.csv
+      hash: md5
+      md5: 629ad357fe0e5d0e6beb7421e2ba2c32
+      size: 1301801
+    - path: src/data_split.py
+      hash: md5
+      md5: b3c9214555e7aba59643a718787c8af1
+      size: 1104
+    outs:
+    - path: data/splits
+      hash: md5
+      md5: fd63da2c17ffbc7675829227cf2e4e04.dir
+      size: 1302007
+      nfiles: 3

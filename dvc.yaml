@@ -1,0 +1,12 @@
+stages:
+
+  split:
+    cmd: python src/data_split.py
+
+    deps:
+      - data/engine_data.csv
+      - src/data_split.py
+
+    outs:
+      - data/splits
+      

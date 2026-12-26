@@ -1,3 +1,35 @@
 # Add patterns of files dvc should ignore, which could improve
 # the performance. Learn more at
 # https://dvc.org/doc/user-guide/dvcignore
+# Ignore MLflow experiment artifacts
+/mlruns/
+
+# Ignore Python virtual environment
+/.venv/
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Jupyter temporary files
+.ipynb_checkpoints/
+
+# Environment variables and secrets
+.env
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# MLflow database
+/mlflow.db
+/mlflow.db-*
+
+# MLflow experiment artifacts
+/mlruns/
+/mlartifacts/
+
+# Generated experiment reports
+/reports/runs/

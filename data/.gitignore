@@ -1,1 +1,12 @@
 /engine_data.csv
+/splits
+# MLflow tracking database
+/mlflow.db
+/mlflow.db-*
+
+# MLflow artifact storage
+/mlruns/
+/mlartifacts/
+
+# Experiment-specific reports
+/reports/runs/

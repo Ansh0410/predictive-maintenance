@@ -14,3 +14,31 @@ __pycache__/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Jupyter temporary files
+.ipynb_checkpoints/
+
+# Environment variables and secrets
+.env
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# MLflow database
+/mlflow.db
+/mlflow.db-*
+
+# MLflow experiment artifacts
+/mlruns/
+/mlartifacts/
+
+# Generated experiment reports
+/reports/runs/
