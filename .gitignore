@@ -48,3 +48,11 @@ Thumbs.db
 # Generated split validation outputs
 /reports/split_validation_summary.csv
 /reports/splits_passed.txt
+# Training outputs
+/reports/latest_training/
+# Evaluation pipeline outputs
+/reports/registry_candidate.json
+/reports/test_evaluation/
+# Model evaluation pipeline outputs
+/reports/registry_candidate.json
+/reports/test_evaluation/

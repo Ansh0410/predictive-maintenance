@@ -25,7 +25,7 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 
 DATA_DIR = ROOT_DIR / "data" / "splits"
 
-REPORT_DIR = ROOT_DIR / "reports" / "runs"
+LATEST_DIR = ROOT_DIR / "reports" / "latest_training"
 
 CONFIG_FILE = ROOT_DIR / "params.yaml"
 
@@ -36,6 +36,7 @@ TARGET = config["target"]
 FEATURES = config["features"]
 
 TARGET_RECALL = config["target_recall"]
+
 def load_dataset(filename):
 
     df = pd.read_csv(DATA_DIR / filename)
@@ -79,6 +80,7 @@ if X_train.isna().all().any():
     raise ValueError(
         "At least one training feature is entirely missing"
     )
+
 database_path = ROOT_DIR / "mlflow.db"
 
 mlflow.set_tracking_uri(
@@ -88,6 +90,7 @@ mlflow.set_tracking_uri(
 mlflow.set_experiment(
     "Predictive Maintenance"
 )
+
 def file_hash(path):
 
     hasher = hashlib.sha256()
@@ -116,6 +119,7 @@ dataset_versions = {
         DATA_DIR / "validation.csv"
     )
 }
+
 model_classes = {
 
     "logistic_regression": LogisticRegression,
@@ -142,8 +146,10 @@ def create_model(spec):
         estimator,
         scaling=spec["scaling"]
     )
+
 results = []
 matched_results = []
+model_uris = {}
 
 with mlflow.start_run(
     run_name="Model Comparison"
@@ -151,8 +157,6 @@ with mlflow.start_run(
 
     batch_id = parent_run.info.run_id
 
-    output_dir = REPORT_DIR / batch_id
-    output_dir.mkdir(parents=True, exist_ok=True)
 
     mlflow.log_artifact(str(CONFIG_FILE))
 
@@ -228,10 +232,12 @@ with mlflow.start_run(
             # Save fitted preprocessing + model
             model_info = mlflow.sklearn.log_model(
                 model,
-                name="model",
+                name=name,
                 input_example=X_train.head(3),
                 serialization_format="cloudpickle"
             )
+
+            model_uris[name] = model_info.model_uri
 
             # Save operational decision rule
             mlflow.log_dict({
@@ -257,12 +263,10 @@ with mlflow.start_run(
 
             print(f"Completed: {name}")
 
-    # Data quality gate for experiment completeness
-    assert len(results) == len(config["models"])
-
-    assert len(matched_results) == len(
-        config["models"]
-    )
+    expected = set(config["models"])
+    if (not expected or set(model_uris) != expected
+            or len(results) != len(expected) or len(matched_results) != len(expected)):
+        raise RuntimeError("Incomplete model comparison")
 
     comparison = pd.DataFrame(results)
 
@@ -270,32 +274,40 @@ with mlflow.start_run(
         matched_results
     )
 
-    comparison.to_csv(
-        output_dir / "model_comparison.csv",
-        index=False
-    )
+    # DVC tracks just the latest comparison. MLflow keeps each run's history.
+    LATEST_DIR.mkdir(parents=True, exist_ok=True)
+    manifest_path = LATEST_DIR / "run.json"
+    manifest_path.unlink(missing_ok=True)
 
-    matched_comparison.to_csv(
-        output_dir / "matched_recall_comparison.csv",
-        index=False
-    )
+    comparison_path = LATEST_DIR / "model_comparison.csv"
+    matched_path = LATEST_DIR / "matched_recall_comparison.csv"
+    comparison.to_csv(comparison_path, index=False)
+    matched_comparison.to_csv(matched_path, index=False)
 
-    mlflow.log_artifacts(
-        str(output_dir),
-        artifact_path="reports"
-    )
+    manifest = {
+        "parent_run_id": batch_id,
+        "reports": f"runs:/{batch_id}/reports",
+        "dataset_versions": dataset_versions,
+        "models": [
+            {
+                "name": row["Model"],
+                "run_id": row["Run ID"],
+                "model_uri": model_uris[row["Model"]],
+            }
+            for row in results
+        ],
+    }
 
-    print("\nModel Comparison:")
+    # The child runs have closed. Archive only this run's files on the parent.
+    for report in (comparison_path, matched_path):
+        mlflow.log_artifact(str(report), artifact_path="reports")
+    mlflow.log_dict(manifest, "reports/run.json")
 
-    print(
-        comparison.round(4).to_string(index=False)
-    )
-
-    print("\nMatched Recall Comparison:")
-
-    print(
-        matched_comparison.round(4)
-        .to_string(index=False)
-    )
-
-    print("\nReports saved to:", output_dir)
+# Publish the local model references only after the parent run succeeds.
+manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+print("\nModel Comparison:")
+print(comparison.round(4).to_string(index=False))
+print("\nMatched Recall Comparison:")
+print(matched_comparison.round(4).to_string(index=False))
+print("\nLatest training output:", LATEST_DIR)
+print("MLflow reports:", manifest["reports"])

@@ -1,12 +1,9 @@
 stages:
-
   validate_data:
     cmd: python src/data_validation.py
-
     deps:
       - data/engine_data.csv
       - src/data_validation.py
-
     outs:
       - reports/data_validation_summary.csv:
           cache: false
@@ -15,25 +12,62 @@ stages:
 
   split:
     cmd: python src/data_split.py
-
     deps:
       - data/engine_data.csv
       - src/data_split.py
       - reports/validation_passed.txt
-
     outs:
       - data/splits
 
   validate_splits:
     cmd: python src/validate_splits.py
-
     deps:
       - src/validate_splits.py
       - data/engine_data.csv
       - data/splits
-
     outs:
       - reports/split_validation_summary.csv:
           cache: false
       - reports/splits_passed.txt:
+          cache: false
+
+  train:
+    cmd: python src/train_models.py
+    deps:
+      - src/train_models.py
+      - src/preprocessing_analysis.py
+      - src/model_evaluation.py
+      - data/engine_data.csv
+      - data/splits
+      - reports/splits_passed.txt
+    params:
+      - target
+      - features
+      - target_recall
+      - models
+    outs:
+      - reports/latest_training:
+          cache: false
+
+  resolve_candidate:
+    cmd: python src/evaluate_registered_model.py --snapshot-only
+    always_changed: true
+    deps:
+      - src/evaluate_registered_model.py
+    outs:
+      - reports/registry_candidate.json:
+          cache: false
+
+  evaluate:
+    cmd: python src/evaluate_registered_model.py --from-snapshot
+    deps:
+      - src/evaluate_registered_model.py
+      - reports/registry_candidate.json
+      - data/engine_data.csv
+      - data/splits
+      - reports/splits_passed.txt
+    params:
+      - acceptance
+    outs:
+      - reports/test_evaluation:
           cache: false
