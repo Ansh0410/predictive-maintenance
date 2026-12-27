@@ -21,5 +21,14 @@ PyYAML
 mlflow
 dvc
 
+# API and Model Serving
+fastapi
+uvicorn
+pydantic>=2
+
+# Automated Testing
+pytest
+httpx
+
 # Jupyter
 ipykernel

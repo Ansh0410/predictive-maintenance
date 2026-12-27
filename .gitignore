@@ -15,23 +15,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# Virtual environment
-.venv/
-
-# Python cache
-__pycache__/
-*.pyc
-
-# Jupyter temporary files
-.ipynb_checkpoints/
-
-# Environment variables and secrets
-.env
-
-# Operating system files
-.DS_Store
-Thumbs.db
-
 # MLflow database
 /mlflow.db
 /mlflow.db-*
@@ -42,17 +25,23 @@ Thumbs.db
 
 # Generated experiment reports
 /reports/runs/
-# Generated validation outputs
+
+# Data validation outputs
 /reports/data_validation_summary.csv
 /reports/validation_passed.txt
-# Generated split validation outputs
+
+# Split validation outputs
 /reports/split_validation_summary.csv
 /reports/splits_passed.txt
+
 # Training outputs
 /reports/latest_training/
-# Evaluation pipeline outputs
+
+# Model evaluation outputs
 /reports/registry_candidate.json
 /reports/test_evaluation/
-# Model evaluation pipeline outputs
-/reports/registry_candidate.json
-/reports/test_evaluation/
+
+# Automated testing
+.pytest_cache/
+.coverage
+htmlcov/
