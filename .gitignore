@@ -45,3 +45,9 @@ Thumbs.db
 .pytest_cache/
 .coverage
 htmlcov/
+# Exported MLflow champion model
+/model_package/
+
+# Temporary model packaging directories
+/.champion-*/
+
