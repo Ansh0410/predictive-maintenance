@@ -1,19 +1,18 @@
-"""Local inference only. From the project root run:
+"""Engine condition API. From the project root run:
+Set MODEL_SOURCE to registry (default) or package before starting the server.
+Optionally set MODEL_PACKAGE_DIR, relative to the project root or absolute.
 python -m uvicorn src.api:app --host 127.0.0.1 --port 8000
-Use only a trusted local registry and model artifacts.
+Only load trusted exports. Checksums cannot establish who created a pickle.
 """
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 import logging
 import math
+import os
 from pathlib import Path
 from threading import Lock
 from typing import Any, Literal
 
-import mlflow
-import mlflow.sklearn
-from mlflow import MlflowClient
-from mlflow.artifacts import load_dict
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -68,10 +67,12 @@ class Bundle:
     features: tuple
     threshold: float
     positive_index: int
+    model_source: Literal["registry", "package"] = "registry"
 
     def info(self):
         version, source_run, _, promotion, evaluation = self.key
         return dict(model_name=NAME, alias=ALIAS, model_version=version,
+                    model_source=self.model_source,
                     training_run_id=source_run, promotion_run_id=promotion,
                     evaluation_run_id=evaluation, features=list(self.features),
                     threshold=self.threshold, positive_class=1, comparison_operator=">=")
@@ -98,6 +99,9 @@ class ChampionStore:
         return str(mv.version), mv.run_id, mv.source, audit, evaluation
 
     def load(self, key):
+        import mlflow.sklearn
+        from mlflow.artifacts import load_dict
+
         version, source_run, source, audit_id, eval_id = key
         audit = self.client.get_run(audit_id)
         evaluation = self.client.get_run(eval_id)
@@ -141,19 +145,88 @@ class ChampionStore:
             return self.cached
 
 
-@asynccontextmanager
-async def lifespan(app):
+def score_reading(bundle: Bundle, reading: Reading) -> Prediction:
+    """Use the same input mapping and decision rule in both modes and at startup."""
+    row = {COLUMNS[k]: v for k, v in reading.model_dump().items()}
+    x = pd.DataFrame([row], columns=list(bundle.features), dtype=float)
+    prob = float(bundle.model.predict_proba(x)[0, bundle.positive_index])
+    require(0 <= prob <= 1, "Invalid probability")
+    return Prediction(model_version=bundle.key[0], promotion_run_id=bundle.key[3],
+                      probability_class_1=prob, threshold=bundle.threshold,
+                      predicted_class=int(prob >= bundle.threshold))
+
+
+class PackageStore:
+    """One fixed, locally verified export per process. Restart to switch exports."""
+
+    def __init__(self, folder: Path):
+        # Support both uvicorn src.api:app and importing api directly from src.
+        if __package__:
+            from . import verify_package as verifier
+        else:
+            import verify_package as verifier
+
+        require(verifier.COLUMNS == COLUMNS, "API and verifier use different sensor names")
+        model, rule = verifier.load_package(folder)
+        meta = verifier.read(folder / "metadata.json")
+        key = tuple(meta[k] for k in ("model_version", "training_run_id", "source",
+                                      "promotion_run_id", "evaluation_run_id"))
+        require(all(isinstance(v, str) and v.strip() for v in key), "Incomplete package identity")
+        bundle = Bundle(key, model, tuple(rule["features"]), float(rule["threshold"]),
+                        list(model.classes_).index(rule["positive_class"]), "package")
+
+        # Check the exact serving path, including Pydantic and the feature mapping.
+        reference = verifier.read(folder / "prediction_example.json")
+        cases = reference["examples"]
+        tolerance = float(reference["absolute_tolerance"])
+        require(len(cases) == 3 and 0 <= tolerance <= 1e-6, "Invalid reference examples")
+        for number, case in enumerate(cases, 1):
+            result = score_reading(bundle, Reading(**case["input"]))
+            expected = case["expected_output"]
+            target = float(expected["probability_class_1"])
+            require(0 <= target <= 1 and abs(result.probability_class_1 - target) <= tolerance
+                    and result.predicted_class == expected["predicted_class"],
+                    f"Package prediction mismatch for example {number}")
+        self.bundle = bundle
+        LOG.info("Package v%s ready. All %d prediction checks passed.", key[0], len(cases))
+
+    def get(self):
+        return self.bundle
+
+
+def create_store():
+    mode = os.environ.get("MODEL_SOURCE", "registry").strip().lower()
+    if mode == "package":
+        folder = ROOT / os.environ.get("MODEL_PACKAGE_DIR", "model_package")
+        LOG.info("Loading trusted package from %s", folder)
+        return PackageStore(folder)
+    if mode != "registry":
+        raise RuntimeError("MODEL_SOURCE must be registry or package")
+
+    # Keep registry dependencies out of the offline serving path.
     db = ROOT / "mlflow.db"
     if not db.is_file():
-        raise RuntimeError(f"Missing {db}. Save api.py under the project's src folder.")
+        raise RuntimeError(f"Missing {db}. For an exported model set MODEL_SOURCE=package.")
+    import mlflow
+    from mlflow import MlflowClient
+
     uri = f"sqlite:///{db.as_posix()}"
     mlflow.set_tracking_uri(uri)
     mlflow.set_registry_uri(uri)
-    app.state.store = ChampionStore(MlflowClient())
-    yield
+    LOG.info("Registry mode. Checking %s@%s on each request.", NAME, ALIAS)
+    return ChampionStore(MlflowClient())
 
 
-app = FastAPI(title="Engine Condition API", version="1.0", lifespan=lifespan,
+@asynccontextmanager
+async def lifespan(app):
+    app.state.store = create_store()
+    try:
+        yield
+    finally:
+        del app.state.store
+
+
+app = FastAPI(title="Engine Condition API", version="1.1", lifespan=lifespan,
               description="Local demonstration. Returns the model class and score for one sensor reading.")
 
 
@@ -173,20 +246,15 @@ def health():
 
 @app.get("/model-info")
 def model_info():
+    """In package mode the alias describes the model at export time."""
     return current().info()
 
 
 @app.post("/predict", response_model=Prediction)
 def predict(reading: Reading):
     bundle = current()
-    row = {COLUMNS[k]: v for k, v in reading.model_dump().items()}
-    x = pd.DataFrame([row], columns=list(bundle.features), dtype=float)
     try:
-        prob = float(bundle.model.predict_proba(x)[0, bundle.positive_index])
-        require(0 <= prob <= 1, "Invalid probability")
+        return score_reading(bundle, reading)
     except Exception:
         LOG.exception("Prediction failed")
         raise HTTPException(500, "Prediction failed. Check the API terminal.") from None
-    return Prediction(model_version=bundle.key[0], promotion_run_id=bundle.key[3],
-                      probability_class_1=prob, threshold=bundle.threshold,
-                      predicted_class=int(prob >= bundle.threshold))
